@@ -4,7 +4,7 @@ import CustomerAuth from "./pages/CustomerAuth";
 import './store.css';
 import { Home as HomeIcon, LayoutGrid, Headset, Heart, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, User, RotateCcw } from 'lucide-react';
 import { api } from '../api/client';
-import { Category, list, money, toCategory, totalRows } from '../api/normalize';
+import { Category, list, money, toCategory, totalRows, visibleCategories } from '../api/normalize';
 import { VendorRegistration } from '../api/AccountForms';
 import { Session } from '../api/useSession';
 import { COMPANY, companyAddress } from '../company';
@@ -195,7 +195,7 @@ export default function Storefront({ route, session, openApplication, onCloseApp
 }) {
   const [bagOpen, setBagOpen] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const cats = useAsync(async (signal) => list(await api('/categories', { signal })).map(toCategory), []);
+  const cats = useAsync(async (signal) => visibleCategories(list(await api('/categories', { signal })).map(toCategory)), []);
 
   const showCategories = route === '/' || route === '/categories';
   const photos = useAsync(async signal => {

@@ -9,9 +9,9 @@ import { Thumb } from './cards';
 export function LogoMark({ size = 44 }: { size?: number }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
-      <path d="M13 6v36M13 7h12.5c6 0 9.5 3.2 9.5 8 0 4.2-3 7.2-8 7.6M13 22.5h14c6.2 0 10 3.3 10 8.2 0 5.2-4 8.8-11 8.8H13"
-        stroke="#d9b76a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8 12c5-4 9-5 13-4M8 40c5 3 9 4 13 3" stroke="#d9b76a" strokeWidth="1.6" strokeLinecap="round" opacity=".7" />
+      <circle cx="24" cy="24" r="21" stroke="#d9b76a" strokeWidth="1.4" />
+      <path d="M22.5 12H15v24h7.5M15 23.5h6.5M33 15.5a10.5 10.5 0 1 0 0 17"
+        stroke="#d9b76a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

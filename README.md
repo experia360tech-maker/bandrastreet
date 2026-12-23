@@ -1,6 +1,6 @@
-# Bandra Street
+# FAUIEX CART
 
-React + TypeScript + Tailwind frontend for the Bandra Street multi-vendor marketplace. It contains **no product, order or report data of its own**: every screen reads and writes through the Laravel REST API described in `FRONTEND.md` / the Postman collection.
+React + TypeScript + Tailwind frontend for the FAUIEX CART multi-vendor marketplace. It contains **no product, order or report data of its own**: every screen reads and writes through the Laravel REST API described in `FRONTEND.md` / the Postman collection.
 
 Marketplace operated by **FAUIEX CART**, Office No. 303, Devavrata Premises CSL, Navi Mumbai, Thane, Maharashtra 400703 · GSTIN **27AAFCF7355P1ZX** (details live in `src/company.ts` and appear in the footer, `/#/about` and checkout).
 
@@ -11,6 +11,13 @@ npm install
 npm run dev                  # http://localhost:7689
 ```
 Allow the frontend origin and the `Authorization` header in Laravel's CORS config. For GitHub Pages set the Actions variable `VITE_API_URL` to the public **https** API origin; without it the built site shows "not connected" instead of fake data.
+
+## Deploy the frontend to Vercel
+
+1. Import this frontend repository (`bandrastreet`) into Vercel. Vercel detects Vite; use `npm run build` and `dist` if it asks for build settings.
+2. Set `VITE_API_URL` to the frontend's HTTPS origin, such as `https://fauiex-cart.vercel.app`. The Vercel rewrite below proxies `/api/v1/*` to the deployed Laravel API, avoiding a browser cross-origin request. Set it for Production (and Preview too if previews should use the API), then redeploy.
+
+The backend GitHub repository is source code, not a live API URL. Deploy it to a PHP/Laravel host first (or use an existing API deployment). The Vercel rewrites send `/api/v1/*` to the backend origin, and the final rule serves the SPA from the domain root.
 
 ## Surfaces (hash routes)
 | Route | What |

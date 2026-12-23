@@ -4,7 +4,9 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ command, mode }) => {
   const target = loadEnv(mode, process.cwd()).VITE_API_URL?.trim() || 'http://127.0.0.1:8000';
   return {
-    base: command === 'build' ? '/bandrastreet/' : '/',
+    // GitHub Pages serves this project from a repository subpath. Vercel serves
+    // the app from the domain root and sets VERCEL=1 during its build.
+    base: command === 'build' && !process.env.VERCEL ? '/bandrastreet/' : '/',
     plugins: [react()],
     server: {
       port: 7689,

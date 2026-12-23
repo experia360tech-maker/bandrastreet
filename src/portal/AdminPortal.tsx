@@ -61,7 +61,15 @@ function Categories({ s }: S) {
     const body: Record<string, unknown> = { name: edit.name, is_active: edit.is_active }; if (edit.parent_id) body.parent_id = edit.parent_id;
     const x = await a.run(async () => { try { return await s.request(edit.id ? '/admin/categories/' + edit.id : '/admin/categories', { method: edit.id ? updateMethod(original, body) : 'POST', body }); } catch (er) { if (er instanceof ApiError) setFields(er.fields); throw er; } });
     if (x !== undefined) { setEdit(null); r.reload(); } };
-  const remove = async (id: number) => { if (!window.confirm('Delete this category?')) return; await a.run(() => s.request('/admin/categories/' + id, { method: 'DELETE' })); r.reload(); };
+  const remove = async (id: number) => {
+    if (!window.confirm('Delete this category? Categories used by products cannot be deleted.')) return;
+    const result = await a.run(() => s.request('/admin/categories/' + id, { method: 'DELETE' }));
+    if (result !== undefined) r.reload();
+  };
+  const deactivate = async (id: number) => {
+    const result = await a.run(() => s.request('/admin/categories/' + id, { method: 'PATCH', body: { is_active: false } }));
+    if (result !== undefined) r.reload();
+  };
   return (
     <Panel title="Categories" actions={!edit && <button className={btn} onClick={() => setEdit({ name: '', is_active: true })}>New category</button>}>
       {edit && <form onSubmit={save} className="flex flex-wrap items-end gap-3"><Field label="Name" error={fields.name?.[0]}><input className={input} required value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
@@ -75,7 +83,7 @@ function Categories({ s }: S) {
             const data = await a.run(async () => unwrap(await s.request('/admin/categories/' + c.id)));
             if (data) setOriginal(data);
             if (data) setEdit({ id:c.id, name:data.name, is_active:Boolean(data.is_active) });
-          }}>Edit</button><button className="underline text-red-700" onClick={() => void remove(c.id)}>Delete</button></span></li>))}</ul>}
+          }}>Edit</button>{c.active !== false && <button className="underline" disabled={a.busy} onClick={() => void deactivate(c.id)}>Hide</button>}<button className="underline text-red-700" disabled={a.busy} onClick={() => void remove(c.id)}>Delete</button></span></li>))}</ul>}
       {!r.loading && !r.data?.length && <Empty>No categories yet.</Empty>}
     </Panel>
   );
@@ -92,7 +100,7 @@ function Coupons({ s }: S) {
     const body = { code: edit.code.trim().toUpperCase(), type: edit.type, value: Number(edit.value), is_active: edit.is_active };
     const x = await a.run(async () => { try { return await s.request(edit.id ? '/admin/coupons/' + edit.id : '/admin/coupons', { method: edit.id ? updateMethod(original, body) : 'POST', body }); } catch (er) { if (er instanceof ApiError) setFields(er.fields); throw er; } });
     if (x !== undefined) { setEdit(null); r.reload(); } };
-  const remove = async (id: number) => { if (!window.confirm('Delete this coupon?')) return; await a.run(() => s.request('/admin/coupons/' + id, { method: 'DELETE' })); r.reload(); };
+  const remove = async (id: number) => { if (!window.confirm('Delete this coupon?')) return; const result = await a.run(() => s.request('/admin/coupons/' + id, { method: 'DELETE' })); if (result !== undefined) r.reload(); };
   return (
     <Panel title="Coupons" actions={!edit && <button className={btn} onClick={() => setEdit({ ...blank })}>New coupon</button>}>
       {edit && <form onSubmit={save} className="flex flex-wrap items-end gap-3">
@@ -108,7 +116,7 @@ function Coupons({ s }: S) {
             const data = await a.run(async () => unwrap(await s.request('/admin/coupons/' + c.id)));
             if (data) setOriginal(data);
             if (data) setEdit({ id:c.id, code:data.code, type:data.type, value:String(data.value), is_active:Boolean(data.is_active) });
-          }}>Edit</button><button className="underline text-red-700" onClick={() => void remove(c.id)}>Delete</button></span> }]} />
+          }}>Edit</button><button className="underline text-red-700" disabled={a.busy} onClick={() => void remove(c.id)}>Delete</button></span> }]} />
         <Pager page={r.data} onPage={setPage} /></>}
     </Panel>
   );
@@ -205,12 +213,12 @@ function Reviews({ s }: S) {
   const r = useAsync(async (signal) => toPage(await s.request('/admin/reviews', { query: { page }, signal })), [page]);
   const a = useAction();
   const setStatus = async (id: number, status: string) => { await a.run(() => s.request(`/admin/reviews/${id}/status`, { method: 'PATCH', body: { status } })); r.reload(); };
-  const remove = async (id: number) => { if (!window.confirm('Permanently delete this review?')) return; await a.run(() => s.request('/admin/reviews/' + id, { method: 'DELETE' })); r.reload(); };
+  const remove = async (id: number) => { if (!window.confirm('Permanently delete this review?')) return; const result = await a.run(() => s.request('/admin/reviews/' + id, { method: 'DELETE' })); if (result !== undefined) r.reload(); };
   return (
     <Panel title="Review moderation"><ErrorNote message={a.error} />
       {r.loading ? <Loading /> : r.error || !r.data ? <ErrorNote message={r.error} retry={r.reload} /> : <>
         <Table rows={r.data.items} empty="No reviews." columns={[{ label: 'Product', cell: (x) => x.product?.name ?? '—' }, { label: 'Rating', cell: (x) => `${x.rating}★` }, { label: 'Comment', cell: (x) => x.comment }, { label: 'Status', cell: (x) => <Badge>{String(x.status)}</Badge> },
-          { label: '', cell: (x) => <span className="flex gap-3 whitespace-nowrap"><button className="underline" disabled={a.busy} onClick={() => void setStatus(x.id, x.status === 'hidden' ? 'published' : 'hidden')}>{x.status === 'hidden' ? 'Publish' : 'Hide'}</button><button className="underline text-red-700" onClick={() => void remove(x.id)}>Delete</button></span> }]} />
+          { label: '', cell: (x) => <span className="flex gap-3 whitespace-nowrap"><button className="underline" disabled={a.busy} onClick={() => void setStatus(x.id, x.status === 'hidden' ? 'published' : 'hidden')}>{x.status === 'hidden' ? 'Publish' : 'Hide'}</button><button className="underline text-red-700" disabled={a.busy} onClick={() => void remove(x.id)}>Delete</button></span> }]} />
         <Pager page={r.data} onPage={setPage} /></>}
     </Panel>
   );

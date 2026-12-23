@@ -96,6 +96,13 @@ export const toCategory = (r: Raw): Category => ({
 });
 export const flattenCategories = (c: Category[]): Category[] => c.flatMap((x) => [x, ...flattenCategories(x.children)]);
 
+const excludedStoreCategories = new Set(['home', 'kitchen', 'home kitchen', 'home and kitchen', 'home & kitchen']);
+const categoryKey = (value: string) => value.toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const isExcludedStoreCategory = (value: string) => excludedStoreCategories.has(categoryKey(value));
+export const visibleCategories = (categories: Category[]): Category[] => categories
+  .filter(c => c.active !== false && !isExcludedStoreCategory(c.name) && !isExcludedStoreCategory(c.slug))
+  .map(c => ({ ...c, children: visibleCategories(c.children) }));
+
 export interface CartLine {
   id: number; productId: number; name: string; image: string | null; price: number;
   quantity: number; lineTotal: number; size?: string; color?: string; issue?: string; slug?: string;
