@@ -31,7 +31,7 @@ it.each([
 
 it.each([
   ['/', 'Shop the Collection'],
-  ['/shop', 'Filters'],
+  ['/shop', 'Filter By'],
   ['/latest-arrivals', 'Latest Arrivals'],
   ['/categories', 'Categories'],
   ['/checkout', 'Sign in to continue to checkout'],
@@ -43,4 +43,19 @@ it.each([
   const html = renderToStaticMarkup(<App />);
   expect(html).toContain(label);
   expect(html).not.toContain('product-card');
+});
+
+it.each([
+  ['/shipping-policy', 'Shipping Policy'],
+  ['/privacy-policy', 'Privacy Policy'],
+  ['/returns-and-refunds', 'Returns &amp; Refunds'],
+  ['/terms-and-conditions', 'Terms &amp; Conditions'],
+])('shows the public policy and footer link at %s', (path, title) => {
+  vi.stubGlobal('window', { location: new URL(path, 'https://fauiexcart.com') });
+  vi.stubGlobal('localStorage', { getItem: () => null });
+  vi.stubGlobal('sessionStorage', { getItem: () => null });
+  const html = renderToStaticMarkup(<App />);
+  expect(html).toContain('>' + title + '</h1>');
+  expect(html).toContain('href="' + path + '"');
+  expect(html).toContain('Plot No-83, Sector-17, Vashi, NaviMumbai, Sanpada, Thane, Thane, Maharashtra, India, 400703');
 });

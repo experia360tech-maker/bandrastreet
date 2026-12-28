@@ -1,3 +1,4 @@
+import PolicyPage, { policies } from './pages/Policies';
 import { catalogIndex } from './catalog';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import CustomerAuth from "./pages/CustomerAuth";
@@ -78,6 +79,7 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
   const authPage = signInPage || parts[0] === 'forgot-password';
 
 
+  const policy = policies.find(item => item.path === path);
   let page;
   switch (parts[0]) {
     case undefined: page = <Home categories={categories} categoryStatus={categoryStatus} />; break;
@@ -93,7 +95,7 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
     case 'forgot-password': page = <ForgotPassword />; break;
     case 'reset-password': page = <ResetPassword params={params} />; break;
     case 'email-verified': page = <EmailVerified params={params} />; break;
-    default: page = <div className="max-w-3xl mx-auto px-4 py-16 space-y-3"><h1 className="font-serif-ed text-4xl">Page not found</h1><button className={btn} onClick={() => navigate('/')}>Back to home</button></div>;
+    default: page = policy ? <PolicyPage policy={policy} /> : <div className="max-w-3xl mx-auto px-4 py-16 space-y-3"><h1 className="font-serif-ed text-4xl">Page not found</h1><button className={btn} onClick={() => navigate('/')}>Back to home</button></div>;
   }
 
   return (
@@ -168,6 +170,11 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
           </div>
         </div>
         <div className="border-t border-brand-border py-4 px-4 sm:px-8 max-w-[1600px] mx-auto text-[11px] text-brand-muted">
+          <nav aria-label="Store policies" className="flex flex-wrap gap-x-6 gap-y-3 mb-4 text-sm">
+            {policies.map(({ path, title }) => (
+              <a key={path} className="hover:underline" href={import.meta.env.BASE_URL === '/' ? path : import.meta.env.BASE_URL + '#' + path}>{title}</a>
+            ))}
+          </nav>
           <p className="font-sans-ed uppercase tracking-[0.12em]">© 2026 {COMPANY.legalName}. GSTIN {COMPANY.gstin}</p>
         </div>
       </footer>}

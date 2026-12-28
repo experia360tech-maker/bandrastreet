@@ -6,16 +6,8 @@ export const COMPANY = {
   gstin: '27AAFCF7355P1ZX',
   registrationType: 'Regular',
   gstValidFrom: '12/12/2026',
-  address: {
-    line1: 'Office No. 303, Devavrata Premises CSL',
-    city: 'Navi Mumbai',
-    district: 'Thane',
-    state: 'Maharashtra',
-    pin: '400703',
-  },
+  website: 'https://fauiexcart.com',
+  address: 'Office No. 303, Devavrata Premises CSL, Plot No-83, Sector-17, Vashi, NaviMumbai, Sanpada, Thane, Thane, Maharashtra, India, 400703',
 } as const;
 
-export const companyAddress = () => {
-  const a = COMPANY.address;
-  return `${a.line1}, ${a.city}, ${a.district}, ${a.state} ${a.pin}`;
-};
+export const companyAddress = () => COMPANY.address;
