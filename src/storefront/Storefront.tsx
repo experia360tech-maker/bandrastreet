@@ -1,9 +1,9 @@
 import PolicyPage, { policies } from './pages/Policies';
-import { catalogIndex } from './catalog';
+import { departmentProducts, storefrontDepartments } from './catalog';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import CustomerAuth from "./pages/CustomerAuth";
 import './store.css';
-import { Home as HomeIcon, LayoutGrid, Headset, Heart, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, User, RotateCcw } from 'lucide-react';
+import { Home as HomeIcon, LayoutGrid, Headset, Heart, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, Truck, User, RotateCcw, ChevronDown } from 'lucide-react';
 import { api } from '../api/client';
 import { Category, list, money, toCategory, totalRows, visibleCategories } from '../api/normalize';
 import { VendorRegistration } from '../api/AccountForms';
@@ -21,6 +21,7 @@ import Company from './pages/Company';
 import Home from './pages/Home';
 import ProductPage from './pages/Product';
 import Shop from './pages/Shop';
+import Sale from './pages/Sale';
 import { ShopProvider, useShop } from './shop';
 
 function BagDrawer({ onClose }: { onClose: () => void }) {
@@ -62,6 +63,16 @@ function BagDrawer({ onClose }: { onClose: () => void }) {
   );
 }
 
+function MobileCategoryLinks({ categories, close }: { categories: Category[]; close: () => void }) {
+  if (!categories.length) return null;
+  return <ul className="mobile-category-tree">{categories.map((category) => (
+    <li key={category.id}>
+      <button onClick={() => { close(); navigate('/shop?category=' + encodeURIComponent(category.slug)); }}>{category.name}</button>
+      <MobileCategoryLinks categories={category.children} close={close} />
+    </li>
+  ))}</ul>;
+}
+
 function Shell({ route, categories, session, apply, onCloseApply, categoryStatus }: {
   categoryStatus: React.ReactNode;
   route: string; categories: Category[]; session: Session; apply: boolean; onCloseApply: () => void;
@@ -70,6 +81,7 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
   const [path, query] = route.split('?'); const params = new URLSearchParams(query);
   const parts = path.split('/').filter(Boolean);
   const [menu, setMenu] = useState(false); const [searchOpen, setSearchOpen] = useState(false); const [term, setTerm] = useState('');
+  const [expandedDepartment, setExpandedDepartment] = useState<string | null>(null);
   useEffect(() => { document.title = COMPANY.legalName; }, []);
 
   const doSearch = (e: FormEvent) => { e.preventDefault(); setSearchOpen(false); navigate('/shop?search=' + encodeURIComponent(term.trim())); };
@@ -86,6 +98,7 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
     case 'categories': page = <Categories categories={categories} categoryStatus={categoryStatus} />; break;
     case 'latest-arrivals': page = <Shop key="latest" latest params={params} categories={categories} />; break;
     case 'shop': page = <Shop params={params} categories={categories} />; break;
+    case 'sale': page = <Sale />; break;
     case 'product': page = parts[1] ? <ProductPage key={parts[1]} slug={decodeURIComponent(parts[1])} /> : null; break;
     case 'login':
     case 'register': page = <CustomerAuth mode={parts[0]} session={session} />; break;
@@ -184,10 +197,24 @@ function Shell({ route, categories, session, apply, onCloseApply, categoryStatus
           {categoryStatus}
           <ul className="menu-links">
             <li><button onClick={() => { setMenu(false); navigate('/'); }}>Home</button></li>
-            <li><button onClick={() => { setMenu(false); navigate('/latest-arrivals'); }}>Latest Arrivals</button></li>
-            <li><button onClick={() => { setMenu(false); navigate('/shop'); }}>All products</button></li>
+            <li><button onClick={() => { setMenu(false); navigate('/latest-arrivals'); }}>New Arrivals</button></li>
+            {storefrontDepartments.map((department) => {
+              const key = (value: string) => value.toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+              const category = categories.find((item) => key(item.slug) === key(department.slug) || key(item.name) === key(department.label));
+              const expanded = expandedDepartment === department.slug;
+              return <li className="mobile-department" key={department.slug}>
+                <div className="mobile-menu-row">
+                  <button onClick={() => { setMenu(false); navigate('/shop?category=' + encodeURIComponent(department.slug)); }}>{department.label}</button>
+                  {category?.children.length ? <button className="mobile-menu-expand" aria-label={`Show ${department.label} categories`}
+                    aria-expanded={expanded} onClick={() => setExpandedDepartment(expanded ? null : department.slug)}>
+                    <ChevronDown size={17} className={expanded ? 'rot' : ''} />
+                  </button> : null}
+                </div>
+                {expanded && category?.children.length ? <MobileCategoryLinks categories={category.children} close={() => setMenu(false)} /> : null}
+              </li>;
+            })}
+            <li><button onClick={() => { setMenu(false); navigate('/sale'); }}>Sale</button></li>
             <li><button onClick={() => { setMenu(false); navigate('/categories'); }}>All Categories</button></li>
-            {categories.map((c) => <li key={c.id}><button onClick={() => { setMenu(false); navigate('/shop?category=' + encodeURIComponent(c.slug)); }}>{c.name}</button></li>)}
             <li><button onClick={() => { setMenu(false); navigate('/about'); }}>Company</button></li>
           </ul>
         </Modal>
@@ -208,9 +235,10 @@ export default function Storefront({ route, session, openApplication, onCloseApp
   const photos = useAsync(async signal => {
     const byId = new Map<number,string>();
     if (showCategories && cats.data?.some(c => !c.image)) {
-      for (const p of (await catalogIndex(signal)).products) {
-        const id = p.raw.category?.id;
-        if (p.image && id && !byId.has(id)) byId.set(id, p.image);
+      const products = await Promise.all(storefrontDepartments.map(({ slug }) => departmentProducts(signal, slug, 8)));
+      for (const p of products.flat()) {
+        const id = p.raw.category?.id ?? p.raw.category_id;
+        if (p.image && id && !byId.has(Number(id))) byId.set(Number(id), p.image);
       }
     }
     return byId;

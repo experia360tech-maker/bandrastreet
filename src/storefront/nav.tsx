@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Category } from '../api/normalize';
 import { navigate } from '../routes';
 import { COMPANY } from '../company';
-import { Thumb } from './cards';
+import { storefrontDepartments } from './catalog';
 
 /** Gold "B" monogram used beside the company name in the header. */
 export function LogoMark({ size = 44 }: { size?: number }) {
@@ -17,58 +17,60 @@ export function LogoMark({ size = 44 }: { size?: number }) {
 }
 
 const go = (slug: string) => navigate('/shop?category=' + encodeURIComponent(slug));
+const categoryKey = (value: string) => value.toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Desktop navigation row with the "All Categories" mega menu. */
+function DepartmentLinks({ categories, depth = 0 }: { categories: Category[]; depth?: number }) {
+  if (!categories.length) return null;
+  return <ul className={depth ? 'department-submenu' : 'department-links'}>
+    {categories.map((category) => (
+      <li key={category.id}>
+        <button role="menuitem" onClick={() => go(category.slug)}>{category.name}
+          {category.children.length > 0 && <ChevronDown size={13} />}
+        </button>
+        {category.children.length > 0 && <DepartmentLinks categories={category.children} depth={depth + 1} />}
+      </li>
+    ))}
+  </ul>;
+}
+
+/** Department links use fixed storefront labels and live API category trees. */
 export function CatalogNav({ categories }: { categories: Category[] }) {
-  const [open, setOpen] = useState(false);
-  const [featured, setFeatured] = useState(0);
-  const top = categories.slice(0, 5);
-  const columns = categories.filter(c => c.children.length > 0).slice(0, 4);
-  const cols = columns.length ? columns : categories.slice(0, 4);
-  const promo = cols[Math.min(featured, cols.length - 1)] ?? categories[0];
+  const [open, setOpen] = useState<string | null>(null);
+  const departmentCategory = (label: string, slug: string) => categories.find((category) =>
+    categoryKey(category.slug) === categoryKey(slug) || categoryKey(category.name) === categoryKey(label));
 
   useEffect(() => {
-    const close = () => setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const close = () => setOpen(null);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
     window.addEventListener('routechange', close);
     window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('routechange', close); window.removeEventListener('keydown', esc); };
   }, []);
 
   return (
-    <div className="catalog-nav-wrap" onMouseLeave={() => setOpen(false)}>
+    <div className="catalog-nav-wrap" onMouseLeave={() => setOpen(null)}>
       <nav className="catalog-nav" aria-label="Main">
-        <button onClick={() => navigate('/latest-arrivals')} onMouseEnter={() => setOpen(false)}>Latest Arrivals</button>
-        <button onClick={() => navigate('/shop')} onMouseEnter={() => setOpen(false)}>Shop All</button>
-        {top.map(c => <button key={c.id} onMouseEnter={() => setOpen(false)} onClick={() => go(c.slug)}>{c.name}</button>)}
-        <button className="all-cats" aria-expanded={open} aria-haspopup="true"
-          onMouseEnter={() => setOpen(true)} onClick={() => setOpen(v => !v)}>
-          All Categories <ChevronDown size={15} className={open ? 'rot' : ''} />
-        </button>
-      </nav>
-      {open && cols.length > 0 && promo && (
-        <div className="mega" role="menu">
-          <div className="mega-promo">
-            <div className="mega-photo"><Thumb src={promo.image ?? null} alt={promo.name} /></div>
-            <div className="mega-promo-text">
-              <h3 className="font-serif-ed">{promo.name}</h3>
-              <p>Traditional Elegance</p>
-              <button onClick={() => go(promo.slug)}>Explore All <ArrowRight size={16} /></button>
-            </div>
-          </div>
-          <div className="mega-cols">
-            {cols.map((c, i) => (
-              <div key={c.id} className="mega-col" onMouseEnter={() => setFeatured(i)}>
-                <button className="mega-head" onClick={() => go(c.slug)}>{c.name}</button>
-                <ul>
-                  {c.children.slice(0, 6).map(ch => <li key={ch.id}><button onClick={() => go(ch.slug)}>{ch.name}</button></li>)}
-                </ul>
+        <button onClick={() => { setOpen(null); navigate('/latest-arrivals'); }}>New Arrivals</button>
+        {storefrontDepartments.map((department) => {
+          const category = departmentCategory(department.label, department.slug);
+          const expanded = open === department.slug;
+          return <div className="department-nav-item" key={department.slug}
+            onMouseEnter={() => setOpen(department.slug)} onFocus={() => setOpen(department.slug)}>
+            <button aria-haspopup={category?.children.length ? 'true' : undefined} aria-expanded={expanded}
+              onClick={() => { setOpen(null); go(department.slug); }}>
+              {department.label}{category?.children.length ? <ChevronDown size={13} className={expanded ? 'rot' : ''} /> : null}
+            </button>
+            {expanded && category?.children.length ? <div className="department-menu" role="menu">
+              <div className="department-menu-heading">
+                <button onClick={() => { setOpen(null); go(department.slug); }}>Shop {department.label}<ArrowRight size={15} /></button>
+                <span>Explore collections</span>
               </div>
-            ))}
-          </div>
-          <button className="mega-all" onClick={() => navigate('/categories')}>View all categories <ArrowRight size={14} /></button>
-        </div>
-      )}
+              <DepartmentLinks categories={category.children} />
+            </div> : null}
+          </div>;
+        })}
+        <button className="sale-nav-link" onClick={() => { setOpen(null); navigate('/sale'); }}>Sale</button>
+      </nav>
     </div>
   );
 }

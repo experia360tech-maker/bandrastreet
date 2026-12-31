@@ -1,15 +1,17 @@
 import IMG_HERO from '../assets/campaign.jpg';
-import { ArrowRight, ShoppingBag, ShieldCheck, RotateCcw, Layers } from 'lucide-react';
+import { ArrowRight, ShoppingBag, ShieldCheck, RotateCcw, Layers, Tag } from 'lucide-react';
+import { useState } from 'react';
 import { api } from '../../api/client';
 import { Category, list, toProduct } from '../../api/normalize';
 import { navigate } from '../../routes';
 import { btn, ErrorNote, Loading, useAsync } from '../../ui';
 import { ProductGrid } from '../cards';
 import { useShop } from '../shop';
+import { departmentProducts, storefrontDepartments } from '../catalog';
 
 function Section({ title, action, children }: { title: string; action?: () => void; children: React.ReactNode }) {
   return (
-    <section className="max-w-[1600px] mx-auto px-4 sm:px-8 py-7">
+    <section className="home-section max-w-[1600px] mx-auto px-4 sm:px-8 py-7">
       <div className="flex items-end justify-between mb-6">
         <h2 className="font-serif-ed text-3xl font-semibold">{title}</h2>
         {action && <button onClick={action} className="font-sans-ed text-[11px] uppercase tracking-[0.12em] underline">View all</button>}
@@ -21,11 +23,21 @@ function Section({ title, action, children }: { title: string; action?: () => vo
 
 export default function Home({ categories, categoryStatus }: { categories: Category[]; categoryStatus: React.ReactNode }) {
   const { session } = useShop();
+  const [activeDepartment, setActiveDepartment] = useState<(typeof storefrontDepartments)[number]['slug']>(storefrontDepartments[0].slug);
   const user = session.user?.id;
   const request = session.request;
   const latest = useAsync(async (signal) => list(await api('/latest-arrivals', { query: { per_page: 8 }, signal })).map(toProduct), []);
+  const departments = useAsync(async (signal) => Promise.all(storefrontDepartments.map(async (department) => [
+    department.slug, await departmentProducts(signal, department.slug, 8),
+  ] as const)), []);
   const forYou = useAsync(async (signal) => user ? list(await request('/recommendations', { query: { limit: 8 }, signal })).map(toProduct) : [], [user, request]);
   const recent = useAsync(async (signal) => user ? list(await request('/recently-viewed', { query: { limit: 12 }, signal })).map(toProduct) : [], [user, request]);
+  const productsByDepartment = new Map(departments.data ?? []);
+  const departmentCategory = (label: string, slug: string) => categories.find((category) =>
+    category.slug.toLowerCase().replace(/[-_]+/g, ' ') === slug.replace(/[-_]+/g, ' ') ||
+    category.name.toLowerCase() === label.toLowerCase());
+  const discounted = [...productsByDepartment.values()].flat().filter((product) =>
+    product.compareAt !== undefined && product.compareAt > product.price);
 
   return (
     <>
@@ -48,20 +60,39 @@ export default function Home({ categories, categoryStatus }: { categories: Categ
       {categoryStatus ? <Section title="Shop by Category">{categoryStatus}</Section> : categories.length > 0 && (
         <Section title="Shop by Category" action={() => navigate('/categories')}>
           <div className="category-strip">
-            {categories.slice(0, 6).map(c => (
-              <button key={c.id} onClick={() => navigate('/shop?category=' + encodeURIComponent(c.slug))}>
-                {c.image ? <img src={c.image} alt="" /> : <span aria-hidden>{c.name.slice(0,1)}</span>}
-                {c.name}
+            {storefrontDepartments.map((department) => {
+              const category = departmentCategory(department.label, department.slug);
+              const image = category?.image ?? productsByDepartment.get(department.slug)?.find((product) => product.image)?.image;
+              return <button key={department.slug} onClick={() => navigate('/shop?category=' + encodeURIComponent(department.slug))}>
+                {image ? <img src={image} alt="" /> : <span aria-hidden>{department.label.slice(0,1)}</span>}
+                {department.label}
               </button>
-            ))}
+            })}
           </div>
         </Section>
       )}
 
       <Section title="Latest Arrivals" action={() => navigate('/latest-arrivals')}>
         {latest.loading ? <Loading /> : latest.error ? <ErrorNote message={latest.error} retry={latest.reload} />
-          : latest.data?.length ? <ProductGrid products={latest.data} latest /> : <p className="text-sm text-brand-muted">No new arrivals right now.</p>}
+          : latest.data?.length ? <ProductGrid products={latest.data.slice(0, 4)} latest /> : <p className="text-sm text-brand-muted">No new arrivals right now.</p>}
       </Section>
+
+      <Section title="Explore the collection" action={() => navigate('/shop?category=' + encodeURIComponent(activeDepartment))}>
+        <div className="department-tabs" role="tablist" aria-label="Shop departments">
+          {storefrontDepartments.map((department) => <button key={department.slug} role="tab"
+            aria-selected={activeDepartment === department.slug} onClick={() => setActiveDepartment(department.slug)}>
+            {department.label}<span>{(productsByDepartment.get(department.slug) ?? []).length.toString().padStart(2, '0')}</span>
+          </button>)}
+        </div>
+        {(productsByDepartment.get(activeDepartment) ?? []).length > 0
+          ? <ProductGrid products={(productsByDepartment.get(activeDepartment) ?? []).slice(0, 4)} />
+          : departments.loading ? <Loading label="Loading this department…" /> : <p className="text-sm text-brand-muted py-6">No products are available in this department yet.</p>}
+      </Section>
+
+      {discounted.length > 0 && <Section title="Sale picks" action={() => navigate('/sale')}>
+        <div className="sale-callout"><Tag size={20} /><span>Selected pieces with current markdown pricing.</span>
+          <button className={btn} onClick={() => navigate('/sale')}>Shop Sale <ArrowRight size={16} /></button></div>
+      </Section>}
 
       {!!forYou.data?.length && <Section title="Recommended for you"><ProductGrid products={forYou.data} /></Section>}
       {!!recent.data?.length && <Section title="Recently viewed"><ProductGrid products={recent.data} /></Section>}
