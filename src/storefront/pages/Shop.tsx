@@ -4,8 +4,8 @@ import { ChevronDown, LayoutGrid, List } from 'lucide-react';
 import { api } from '../../api/client';
 import { Category, flattenCategories, unwrap, toPage, toProduct } from '../../api/normalize';
 import { navigate } from '../../routes';
-import { btn, btnLine, ErrorNote, Loading, Pager, input, useAsync } from '../../ui';
-import { ProductGrid } from '../cards';
+import { btn, btnLine, ErrorNote, Pager, input, useAsync } from '../../ui';
+import { ProductGrid, ProductGridSkeleton } from '../cards';
 
 const SWATCH: Record<string, string> = {
   black: '#1d1d1b', white: '#ffffff', red: '#e4413b', green: '#14583f', teal: '#5fc9c0', blue: '#8fa8ea', navy: '#1f2b5a',
@@ -134,7 +134,7 @@ export default function Shop({ params, categories, latest = false }: { latest?: 
           <button aria-label="List view" aria-pressed={rows} onClick={() => setRows(true)}><List size={20}/></button></div>
         </div>
         {category.data?.slug === q.category && category.data?.description && <p className="mb-4 text-sm">{category.data.description}</p>}
-        {result.loading ? <Loading label="Loading products…" /> : result.error ? <ErrorNote message={result.error} retry={result.reload} />
+        {result.loading ? <ProductGridSkeleton count={8} /> : result.error ? <ErrorNote message={result.error} retry={result.reload} />
           : result.data && result.data.items.length ? (
             <>
               <ProductGrid products={result.data.items} latest={latest} />

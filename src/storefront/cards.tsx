@@ -48,3 +48,17 @@ export function ProductGrid({ products, latest }: { products: Product[]; latest?
     </div>
   );
 }
+
+export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
+  return <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8" role="status" aria-label="Loading products">
+    {Array.from({ length: count }, (_, index) => <div className="product-skeleton" key={index} aria-hidden="true">
+      <div className="product-skeleton-image" />
+      <div className="pt-3 space-y-2">
+        <div className="product-skeleton-brand" />
+        <div className="product-skeleton-title" />
+        <div className="product-skeleton-price" />
+      </div>
+    </div>)}
+    <span className="sr-only">Loading products…</span>
+  </div>;
+}

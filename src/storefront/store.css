@@ -26,6 +26,14 @@
 .department-tabs button span {font-size:10px;opacity:.65}
 .department-tabs button[aria-selected=true] {background:#12372d;border-color:#12372d;color:#fff}
 .department-tabs button:focus-visible {outline:2px solid #c69d62;outline-offset:2px}
+.product-skeleton-image {aspect-ratio:3/4;border-radius:12px;background:linear-gradient(110deg,#eee9e1 8%,#f8f5ef 18%,#eee9e1 33%);background-size:200% 100%}
+.product-skeleton-brand,.product-skeleton-title,.product-skeleton-price {height:10px;border-radius:99px;background:linear-gradient(110deg,#eee9e1 8%,#f8f5ef 18%,#eee9e1 33%);background-size:200% 100%}
+.product-skeleton-brand {width:36%;height:8px}
+.product-skeleton-title {width:82%;height:12px}
+.product-skeleton-price {width:48%;height:10px;margin-top:10px}
+.product-skeleton-image,.product-skeleton-brand,.product-skeleton-title,.product-skeleton-price {animation:product-skeleton-shimmer 1.5s ease-in-out infinite}
+@keyframes product-skeleton-shimmer {to {background-position-x:-200%}}
+@media(prefers-reduced-motion:reduce) {.product-skeleton-image,.product-skeleton-brand,.product-skeleton-title,.product-skeleton-price {animation:none}}
 .catalog-layout {display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px}
 .catalog-layout section > .grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 .catalog-list > .grid {grid-template-columns:1fr!important}

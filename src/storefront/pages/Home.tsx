@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { api } from '../../api/client';
 import { Category, list, toProduct } from '../../api/normalize';
 import { navigate } from '../../routes';
-import { btn, ErrorNote, Loading, useAsync } from '../../ui';
-import { ProductGrid } from '../cards';
+import { btn, ErrorNote, useAsync } from '../../ui';
+import { ProductGrid, ProductGridSkeleton } from '../cards';
 import { useShop } from '../shop';
 import { departmentProducts, storefrontDepartments } from '../catalog';
 
@@ -73,7 +73,7 @@ export default function Home({ categories, categoryStatus }: { categories: Categ
       )}
 
       <Section title="Latest Arrivals" action={() => navigate('/latest-arrivals')}>
-        {latest.loading ? <Loading /> : latest.error ? <ErrorNote message={latest.error} retry={latest.reload} />
+        {latest.loading ? <ProductGridSkeleton /> : latest.error ? <ErrorNote message={latest.error} retry={latest.reload} />
           : latest.data?.length ? <ProductGrid products={latest.data.slice(0, 4)} latest /> : <p className="text-sm text-brand-muted">No new arrivals right now.</p>}
       </Section>
 
@@ -86,7 +86,7 @@ export default function Home({ categories, categoryStatus }: { categories: Categ
         </div>
         {(productsByDepartment.get(activeDepartment) ?? []).length > 0
           ? <ProductGrid products={(productsByDepartment.get(activeDepartment) ?? []).slice(0, 4)} />
-          : departments.loading ? <Loading label="Loading this department…" /> : <p className="text-sm text-brand-muted py-6">No products are available in this department yet.</p>}
+          : departments.loading ? <ProductGridSkeleton /> : <p className="text-sm text-brand-muted py-6">No products are available in this department yet.</p>}
       </Section>
 
       {discounted.length > 0 && <Section title="Sale picks" action={() => navigate('/sale')}>

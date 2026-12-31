@@ -1,7 +1,7 @@
 import { ArrowRight, Tag } from 'lucide-react';
-import { useAsync, ErrorNote, Loading } from '../../ui';
+import { useAsync, ErrorNote } from '../../ui';
 import { navigate } from '../../routes';
-import { ProductGrid } from '../cards';
+import { ProductGrid, ProductGridSkeleton } from '../cards';
 import { saleProducts } from '../catalog';
 
 export default function Sale() {
@@ -13,7 +13,7 @@ export default function Sale() {
         <p>Discounted pieces selected from across the collection.</p></div>
       <button onClick={() => navigate('/shop')}>Browse everything <ArrowRight size={16} /></button>
     </div>
-    {sale.loading ? <Loading label="Finding current offers…" /> : sale.error
+    {sale.loading ? <ProductGridSkeleton count={8} /> : sale.error
       ? <ErrorNote message={sale.error} retry={sale.reload} />
       : sale.data?.length ? <>
         <p className="sale-count">{sale.data.length} discounted {sale.data.length === 1 ? 'piece' : 'pieces'}</p>
