@@ -45,6 +45,18 @@ export class ApiError extends Error {
 const configuredOrigin = import.meta.env.VITE_API_URL?.trim();
 const baseUrl = (configuredOrigin || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')).replace(/\/+$/, '');
 
+const PUBLIC_GET_CACHE_TTL_MS = 30_000;
+const PUBLIC_GET_CACHE_LIMIT = 100;
+const publicGetCache = new Map<string, { expiresAt: number; data: unknown }>();
+
+function cloneJson<T>(value: T): T {
+  return value === undefined ? value : JSON.parse(JSON.stringify(value)) as T;
+}
+
+function clearPublicGetCache() {
+  publicGetCache.clear();
+}
+
 function getApiOrigin() {
   if (!baseUrl) throw new Error('The store is not connected to its API yet. Set VITE_API_URL and rebuild.');
   const url = new URL(baseUrl);
@@ -83,12 +95,21 @@ export async function api<T = any>(
   { method = 'GET', body, query, token, signal, blob = false }: RequestOptions = {},
 ): Promise<T> {
   const origin = import.meta.env.DEV && import.meta.env.MODE !== 'test' ? '' : getApiOrigin();
+  const url = `${origin}/api/v1${withQuery(path, query)}`;
+  const cacheKey = method === 'GET' && !token && !blob ? url : null;
+  if (method !== 'GET') clearPublicGetCache();
+  if (cacheKey) {
+    if (signal?.aborted) throw signal.reason ?? new Error('Request aborted.');
+    const cached = publicGetCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cloneJson(cached.data) as T;
+    if (cached) publicGetCache.delete(cacheKey);
+  }
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const timeout = method === 'GET' ? AbortSignal.timeout?.(15000) : undefined;
   const requestSignal = timeout && signal ? (AbortSignal.any?.([signal, timeout]) ?? signal) : timeout ?? signal;
   let response: Response;
   try {
-    response = await fetch(`${origin}/api/v1${withQuery(path, query)}`, {
+    response = await fetch(url, {
       method,
       signal: requestSignal,
       headers: {
@@ -123,6 +144,13 @@ export async function api<T = any>(
     );
   }
   if (data === null) throw new Error('We couldn’t load this information. Please try again.');
+  if (cacheKey) {
+    publicGetCache.set(cacheKey, { expiresAt: Date.now() + PUBLIC_GET_CACHE_TTL_MS, data: cloneJson(data) });
+    if (publicGetCache.size > PUBLIC_GET_CACHE_LIMIT) {
+      const oldestKey = publicGetCache.keys().next().value;
+      if (oldestKey !== undefined) publicGetCache.delete(oldestKey);
+    }
+  }
   return data;
 }
 
