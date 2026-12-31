@@ -62,3 +62,15 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
     <span className="sr-only">Loading products…</span>
   </div>;
 }
+
+export function CategoryGridSkeleton({ layout = 'strip', count }: { layout?: 'strip' | 'grid'; count?: number }) {
+  const items = count ?? (layout === 'grid' ? 6 : 5);
+  return <div className={layout === 'strip' ? 'category-strip category-skeleton-strip' : 'cat-grid category-skeleton-grid'}
+    role="status" aria-label="Loading categories">
+    {Array.from({ length: items }, (_, index) => <div className="category-skeleton-card" key={index} aria-hidden="true">
+      <div className="category-skeleton-image" />
+      <div className="category-skeleton-label" />
+    </div>)}
+    <span className="sr-only">Loading categories…</span>
+  </div>;
+}

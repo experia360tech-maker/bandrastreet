@@ -10,8 +10,8 @@ import { VendorRegistration } from '../api/AccountForms';
 import { Session } from '../api/useSession';
 import { COMPANY, companyAddress } from '../company';
 import { navigate } from '../routes';
-import { ErrorNote, Loading, btn, Modal, useAsync } from '../ui';
-import { Thumb } from './cards';
+import { ErrorNote, btn, Modal, useAsync } from '../ui';
+import { CategoryGridSkeleton, Thumb } from './cards';
 import { CatalogNav, LogoMark } from './nav';
 import Categories from './pages/Categories';
 import Account from './pages/Account';
@@ -244,7 +244,7 @@ export default function Storefront({ route, session, openApplication, onCloseApp
     if (!auth) returnTo.current = '/account';
     else if (session.user) navigate(returnTo.current, true);
   }, [route, session.user]);
-  const categoryStatus = cats.loading ? <Loading label="Loading categories…" /> :
+  const categoryStatus = cats.loading ? <CategoryGridSkeleton layout={route.split('?')[0] === '/categories' ? 'grid' : 'strip'} /> :
     cats.error ? <ErrorNote message="Categories are temporarily unavailable." retry={cats.reload}/> : null;
   useEffect(() => { const h = () => setBagOpen(true); window.addEventListener('open-bag', h); return () => window.removeEventListener('open-bag', h); }, []);
 
